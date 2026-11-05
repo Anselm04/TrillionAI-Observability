@@ -10,6 +10,8 @@ if(!process.env.DATABASE_URL) {
  test("durable ingestion and incident isolation",async()=>{
   const sql=await readFile(new URL("../../database/001_init.sql",import.meta.url),"utf8");
   await pool.query(sql);
+  const operations=await readFile(new URL("../../database/002_operations.sql",import.meta.url),"utf8");
+  await pool.query(operations);
   const a=await pool.query("INSERT INTO tenants(name) VALUES ('test-tenant') RETURNING id");
   const t=a.rows[0].id;
   const p=await pool.query("INSERT INTO projects(tenant_id,slug) VALUES ($1,'test-app') RETURNING id",[t]);
@@ -34,6 +36,11 @@ if(!process.env.DATABASE_URL) {
    const metric=await (await fetch(base+"/api/v1/metrics",{headers})).json();
    assert.ok(metric.events>=5);
    assert.ok(metric.openIncidents>=1);
+   const alerts=await (await fetch(base+"/api/v1/alerts",{headers})).json();
+   assert.equal(alerts.alerts.length,1);
+   assert.equal((await fetch(base+"/api/v1/alerts/"+alerts.alerts[0].id+"/acknowledge",{method:"POST",headers})).status,200);
+   const events=await (await fetch(base+"/api/v1/events",{headers})).json();
+   assert.equal(events.events.length,5);
    assert.equal((await fetch(base+"/api/v1/incidents/"+data.incidents[0].id+"/acknowledge",{method:"POST",headers})).status,200);
    assert.equal((await fetch(base+"/health/ready")).status,200);
   } finally {await new Promise(resolve=>server.close(resolve));await pool.end();}
