@@ -1,7 +1,7 @@
 import {createServer} from "node:http";
 import {timingSafeEqual} from "node:crypto";
 import {redact,validateEvent,fingerprint} from "./core.mjs";
-import {pool,lookupIngestionToken,storeEvent,listIncidents,acknowledgeIncident,totals} from "./storage.mjs";
+import {pool,lookupIngestionToken,storeEvent,listIncidents,acknowledgeIncident,totals,listAlerts,acknowledgeAlert,listEvents} from "./storage.mjs";
 
 const port = Number(process.env.PORT ?? 8080);
 const host = process.env.HOST ?? "127.0.0.1";
@@ -65,6 +65,20 @@ return createServer(async(req,res)=>{
         return write(res,200,{incidents:await listIncidents(limit,offset)});
       }
       if(req.method==="GET"&&path==="/api/v1/metrics")return write(res,200,await totals());
+      if(req.method==="GET"&&path==="/api/v1/alerts")return write(res,200,{alerts:await listAlerts()});
+      if(req.method==="GET"&&path==="/api/v1/events"){
+        const query=new URL(req.url,"http://localhost").searchParams;
+        const limit=Math.min(100,Math.max(1,Number.parseInt(query.get("limit")??"25",10)||25));
+        const offset=Math.min(100000,Math.max(0,Number.parseInt(query.get("offset")??"0",10)||0));
+        const id=query.get("project_id");
+        if(id && !/^[a-f0-9-]{36}$/i.test(id))return write(res,400,{error:"invalid_project_id"});
+        return write(res,200,{events:await listEvents(limit,offset,id)});
+      }
+      const alertMatch=path.match(/^\\/api\\/v1\\/alerts\\/([0-9a-f-]{36})\\/acknowledge$/i);
+      if(req.method==="POST"&&alertMatch){
+        const updated=await acknowledgeAlert(alertMatch[1]);
+        return updated?write(res,200,{alert:updated}):write(res,404,{error:"alert_not_pending"});
+      }
       const match=path.match(/^\/api\/v1\/incidents\/([0-9a-f-]{36})\/acknowledge$/i);
       if(req.method==="POST"&&match){
         const updated=await acknowledgeIncident(match[1]);
