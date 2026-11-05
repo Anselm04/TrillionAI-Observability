@@ -23,7 +23,7 @@ const server = createServer(async (req,res) => {
     }
     const event = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (!validateEvent(event)) return respond(422,{error:"invalid_event"});
-    const safe = redact({id:randomUUID(), receivedAt:new Date().toISOString(),...event});
+    const safe = {id:randomUUID(), receivedAt:new Date().toISOString(), service:event.service, level:event.level, message:redact(event.message)};
     safe.fingerprint = fingerprint(safe);
     // Prototype stdout sink only. A durable authenticated tenant-scoped store is required before production.
     console.log(JSON.stringify({type:"observability_event",event:safe}));
