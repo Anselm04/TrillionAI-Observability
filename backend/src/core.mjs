@@ -4,6 +4,7 @@ const sensitive = /authorization|cookie|password|secret|token|api[-_]?key|creden
 // This is defence in depth, not a substitute for SDK-side data minimisation.
 export function redactText(value) {
   return value
+    .replace(/\bauthorization\s*[:=]\s*Bearer\s+[^\s"\'<>]+/gi, "authorization:[redacted]")
     .replace(/\bBearer\s+[^\s"'<>]+/gi, "Bearer [redacted]")
     .replace(/\b(?:sk_(?:live|test)_|ghp_|github_pat_|sk-proj-)[A-Za-z0-9_-]{8,}/g, "[redacted]")
     .replace(/([?&](?:access_token|refresh_token|id_token|api[_-]?key|token|password|secret|client_secret)=)[^&#\s]+/gi, "$1[redacted]")
