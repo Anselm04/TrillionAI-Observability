@@ -74,7 +74,7 @@ return createServer(async(req,res)=>{
         if(id && !/^[a-f0-9-]{36}$/i.test(id))return write(res,400,{error:"invalid_project_id"});
         return write(res,200,{events:await listEvents(limit,offset,id)});
       }
-      const alertMatch=path.match(/^\\/api\\/v1\\/alerts\\/([0-9a-f-]{36})\\/acknowledge$/i);
+      const alertMatch=path.match(new RegExp("^/api/v1/alerts/([0-9a-f-]{36})/acknowledge$","i"));
       if(req.method==="POST"&&alertMatch){
         const updated=await acknowledgeAlert(alertMatch[1]);
         return updated?write(res,200,{alert:updated}):write(res,404,{error:"alert_not_pending"});
