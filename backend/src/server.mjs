@@ -9,6 +9,8 @@ const adminToken = process.env.OBSERVABILITY_ADMIN_TOKEN;
 if (!adminToken || adminToken.length < 32) throw new Error("OBSERVABILITY_ADMIN_TOKEN must be at least 32 chars");
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 const MAX_BYTES = 16 * 1024;
+const dashboardOrigin = process.env.OBSERVABILITY_DASHBOARD_ORIGIN;
+if(dashboardOrigin && !(/^https:\/\//.test(dashboardOrigin) || /^http:\/\/localhost(?::\d+)?$/.test(dashboardOrigin))) throw new Error("Invalid dashboard origin");
 function authorized(header, secret) {
   if (typeof header !== "string" || !header.startsWith("Bearer ")) return false;
   const a=Buffer.from(header.slice(7)),b=Buffer.from(secret);
@@ -38,6 +40,13 @@ function readJson(req) {
 export function createObservabilityServer(){
 return createServer(async(req,res)=>{
   try {
+    if(dashboardOrigin && req.headers.origin === dashboardOrigin){
+      res.setHeader("access-control-allow-origin",dashboardOrigin);
+      res.setHeader("access-control-allow-headers","Authorization, Content-Type, Accept");
+      res.setHeader("access-control-allow-methods","GET, POST, OPTIONS");
+      res.setHeader("vary","Origin");
+    }
+    if(req.method==="OPTIONS") return write(res,dashboardOrigin && req.headers.origin===dashboardOrigin ? 204 : 403,{});
     const path=new URL(req.url,"http://localhost").pathname;
     if(req.method==="GET"&&path==="/health/live")return write(res,200,{ok:true,service:"trillionai-observability"});
     if(req.method==="GET"&&path==="/health/ready"){
