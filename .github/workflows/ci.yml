@@ -54,7 +54,7 @@ jobs:
           channel: stable
           cache: true
       - name: Create platform scaffolding
-        run: flutter create --platforms=web --project-name trillionai_observability .
+        run: flutter create --platforms=web --project-name trillionai_observability . && rm -f test/widget_test.dart
         working-directory: frontend
       - name: Resolve dependencies
         run: flutter pub get
