@@ -50,6 +50,7 @@ export async function storeEvent(owner, event) {
             [owner.tenant_id,owner.project_id,event.fingerprint,event.message.slice(0,200),event.level==="critical"?"SEV2":"SEV3",count]
           );
           incidentId = created.rows[0].id;
+          await client.query(`INSERT INTO alert_outbox (tenant_id,project_id,incident_id) VALUES ($1,$2,$3) ON CONFLICT (incident_id,kind) DO NOTHING`,[owner.tenant_id,owner.project_id,incidentId]);
         }
       }
     }
@@ -78,4 +79,44 @@ export async function totals() {
     pool.query("SELECT count(*)::int AS total FROM incidents WHERE status <> 'resolved'")
   ]);
   return {events:events.rows[0].total, openIncidents:incidents.rows[0].total};
+}
+
+export async function listAlerts(limit=50) {
+ const {rows}=await pool.query(
+  `SELECT a.id,a.kind,a.delivery_status,a.created_at,i.title,i.severity,p.slug AS project
+   FROM alert_outbox a JOIN incidents i ON i.id=a.incident_id
+   JOIN projects p ON p.id=a.project_id
+   WHERE a.delivery_status='pending' ORDER BY a.created_at ASC LIMIT $1`,[limit]);
+ return rows;
+}
+export async function acknowledgeAlert(id) {
+ const client=await pool.connect();
+ try {
+  await client.query("BEGIN");
+  const {rows}=await client.query(
+   `UPDATE alert_outbox SET delivery_status='acknowledged',acknowledged_at=now()
+    WHERE id=$1 AND delivery_status='pending' RETURNING id`,[id]);
+  if(rows.length) await client.query(
+   "INSERT INTO operator_audit (action,subject_id) VALUES ('alert_acknowledged',$1)",[id]);
+  await client.query("COMMIT");
+  return rows[0]??null;
+ }catch(e){await client.query("ROLLBACK");throw e;}
+ finally{client.release();}
+}
+export async function listEvents(limit=50,offset=0,projectId=null) {
+ const {rows}=await pool.query(
+  `SELECT e.id,e.service,e.level,e.message,e.fingerprint,e.created_at,
+    p.slug AS project,t.name AS tenant_name
+    FROM telemetry_events e JOIN projects p ON p.id=e.project_id
+    JOIN tenants t ON t.id=e.tenant_id
+    WHERE ($3::uuid IS NULL OR e.project_id=$3::uuid)
+    ORDER BY e.created_at DESC LIMIT $1 OFFSET $2`,[limit,offset,projectId]);
+ return rows;
+}
+export async function deleteExpiredEvents(days) {
+ if(!Number.isInteger(days)||days<7||days>365)throw Error("Retention days out of bounds");
+ const {rowCount}=await pool.query(
+  "DELETE FROM telemetry_events WHERE created_at < now() - ($1::integer * interval '1 day')",[days]);
+ await pool.query("INSERT INTO operator_audit(action) VALUES ('event_retention_run')");
+ return rowCount;
 }
