@@ -31,6 +31,9 @@ Create a tenant/project/ingestion token using the instructions in `docs/OPERATIO
 - `GET /api/v1/incidents`: admin-only, paginated incidents
 - `POST /api/v1/incidents/:id/acknowledge`: admin-only incident acknowledgement
 - `GET /api/v1/metrics`: admin-only event and incident totals
+- `GET /api/v1/events`: admin-only paginated event inspection
+- `GET /api/v1/alerts`: admin-only durable pending alert list
+- `POST /api/v1/alerts/:id/acknowledge`: admin-only alert acknowledgement (does not deploy code)
 
 Responses use JSON; administrative APIs require the distinct operator bearer token. Never share admin and ingestion tokens.
 
