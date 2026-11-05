@@ -7,7 +7,7 @@ Independent TrillionAI Tech observability and incident-intelligence platform.
 ## Architecture
 - Node.js service with a durable PostgreSQL event and incident store.
 - Tenant-isolated ingestion tokens (only SHA-256 hashes stored in PostgreSQL).
-- Redacted event capture, grouping, threshold-based incident creation, admin-only incident inspection and acknowledgement.
+- Redacted event capture, grouped threshold-based incidents, durable alert outbox, bounded ingestion quotas, admin-only event inspection and acknowledgement.
 - Configurable telemetry emitter for Node-based applications.
 - Flutter management dashboard foundation (read-only interface; no production identity flow yet).
 - Sentry stays operational in AppForge throughout evaluation; no automatic repair or production switchover.
