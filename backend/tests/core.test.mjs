@@ -26,13 +26,14 @@ test("stable error grouping",()=>{
 test("redacts credentials embedded in plaintext and URLs",()=>{
   const message = "password=hunter2 api_key=abc123 token:xyz access_token=topsecret " +
     "https://service.example/callback?access_token=visible&mode=debug " +
-    "Authorization: Bearer abc123";
+    "Authorization: Bearer abc123 and Bearer xyz789";
   const result=redact(message);
   for(const secret of ["hunter2","abc123","xyz","topsecret","visible"]){
     assert.equal(result.includes(secret),false, "credential leaked: "+secret);
   }
   assert.match(result,/password=\[redacted\]/);
   assert.match(result,/access_token=\[redacted\]/);
+  assert.match(result,/authorization:\[redacted\]/);
   assert.match(result,/Bearer \[redacted\]/);
 });
 test("preserves non-sensitive operational details",()=>{
