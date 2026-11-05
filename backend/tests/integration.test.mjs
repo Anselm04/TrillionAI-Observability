@@ -12,6 +12,8 @@ if(!process.env.DATABASE_URL) {
   await pool.query(sql);
   const operations=await readFile(new URL("../../database/002_operations.sql",import.meta.url),"utf8");
   await pool.query(operations);
+  const limits=await readFile(new URL("../../database/003_ingestion_limits.sql",import.meta.url),"utf8");
+  await pool.query(limits);
   const a=await pool.query("INSERT INTO tenants(name) VALUES ('test-tenant') RETURNING id");
   const t=a.rows[0].id;
   const p=await pool.query("INSERT INTO projects(tenant_id,slug) VALUES ($1,'test-app') RETURNING id",[t]);
