@@ -1,19 +1,67 @@
-name: Prototype CI
+name: Observability CI
 on:
   push:
-    branches: [main]
+    branches: [main, feat/observability-core-v1]
   pull_request:
+permissions:
+  contents: read
 jobs:
-  backend-tests:
+  node-and-postgres:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: obs_test
+          POSTGRES_PASSWORD: local_ci_only_password
+          POSTGRES_DB: observability_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U obs_test -d observability_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://obs_test:local_ci_only_password@127.0.0.1:5432/observability_ci
+      OBSERVABILITY_ADMIN_TOKEN: test-only-ci-admin-token-at-least-32-characters
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm test
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: backend
+      - name: Validate syntax
+        run: npm run check
+        working-directory: backend
+      - name: Run backend and integration tests
+        run: npm test
+        working-directory: backend
+      - name: Run SDK tests
+        run: node --test sdk/typescript/tests/*.test.mjs
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=moderate
+        working-directory: backend
+
+  flutter-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create platform scaffolding
+        run: flutter create --platforms=web --project-name trillionai_observability . && rm -f test/widget_test.dart
+        working-directory: frontend
+      - name: Resolve dependencies
+        run: flutter pub get
+        working-directory: frontend
+      - name: Flutter static analysis
+        run: flutter analyze --no-pub
+        working-directory: frontend
+      - name: Flutter widget tests
+        run: flutter test --no-pub
+        working-directory: frontend
