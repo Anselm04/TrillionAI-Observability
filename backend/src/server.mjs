@@ -23,8 +23,9 @@ function readJson(req) {
   return new Promise((resolve,reject)=>{
     let len=0, parts=[], finished=false;
     req.on("data", chunk=>{
+      if(finished)return;
       len+=chunk.length;
-      if (len>MAX_BYTES) { finished=true; req.destroy(); reject(Object.assign(new Error("too_large"),{status:413})); return; }
+      if (len>MAX_BYTES) { finished=true; req.resume(); reject(Object.assign(new Error("too_large"),{status:413})); return; }
       parts.push(chunk);
     });
     req.on("end",()=>{
@@ -88,6 +89,7 @@ return createServer(async(req,res)=>{
     return write(res,404,{error:"not_found"});
   } catch(error){
     if(error.status===400||error.status===413)return write(res,error.status,{error:error.message});
+    if(error.code==="RATE_LIMITED")return write(res,429,{error:"rate_limited"});
     console.error("request_error",{code:error.code??"internal_error"});
     return write(res,503,{error:"service_unavailable"});
   }
