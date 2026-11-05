@@ -46,3 +46,15 @@ Responses use JSON; administrative APIs require the distinct operator bearer tok
 - No automated edits, deployment, or incident repair authority is enabled.
 
 See `docs/APPFORGE_MIGRATION.md` for the safe cutover protocol.
+
+## Commercial SaaS expansion
+
+TrillionAI Observability is intended to be a separately monetised, multi-tenant managed service for external developers and businesses as well as first-party TrillionAI products. Customers connect through documented secure APIs and supported SDKs; the proprietary backend is not distributed.
+
+**Security gate:** Current development APIs are not approved for customer use. Before any commercial launch, implement independent tenant accounts, strong operator authentication/MFA, scoped session and key lifecycles, billing entitlement enforcement, audited access, production isolation and independent security verification.
+
+See:
+- [Commercial product and subscriptions](docs/COMMERCIAL_PRODUCT.md)
+- [SaaS security boundaries and threat model](docs/SAAS_SECURITY_MODEL.md)
+
+No AppForge or other product integration is authorised until the standalone platform is strengthened, independently certified, and explicitly approved.
