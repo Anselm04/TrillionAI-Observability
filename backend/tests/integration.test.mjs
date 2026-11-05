@@ -45,6 +45,39 @@ if(!process.env.DATABASE_URL) {
    assert.equal(events.events.length,5);
    assert.equal((await fetch(base+"/api/v1/incidents/"+data.incidents[0].id+"/acknowledge",{method:"POST",headers})).status,200);
    assert.equal((await fetch(base+"/health/ready")).status,200);
+   // Two real tenants: ingestion identity must be derived from the bearer key,
+   // never from attacker-supplied tenant_id/project_id JSON fields.
+   const otherTenant=(await pool.query("INSERT INTO tenants(name) VALUES ('other-test-tenant') RETURNING id")).rows[0].id;
+   const otherProject=(await pool.query(
+     "INSERT INTO projects(tenant_id,slug) VALUES ($1,'other-app') RETURNING id",[otherTenant])).rows[0].id;
+   const otherToken="integration-other-tenant-token-1234567890";
+   await pool.query(
+     "INSERT INTO api_keys(tenant_id,project_id,token_sha256,label) VALUES ($1,$2,$3,'other-key')",
+     [otherTenant,otherProject,createHash("sha256").update(otherToken).digest("hex")]);
+   const injected=await fetch(base+"/api/v1/events",{
+     method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+otherToken},
+     body:JSON.stringify({service:"other-app",level:"critical",message:"other tenant fault",
+       tenant_id:t,project_id:project})
+   });
+   assert.equal(injected.status,202);
+   const stored=await pool.query(
+     "SELECT tenant_id,project_id FROM telemetry_events WHERE id=$1",[(await injected.json()).eventId]);
+   assert.equal(stored.rows[0].tenant_id,otherTenant);
+   assert.equal(stored.rows[0].project_id,otherProject);
+   const scopedA=await (await fetch(base+"/api/v1/events?project_id="+project,{headers})).json();
+   const scopedB=await (await fetch(base+"/api/v1/events?project_id="+otherProject,{headers})).json();
+   assert.equal(scopedA.events.length,5);
+   assert.equal(scopedB.events.length,1);
+   assert.equal(scopedB.events[0].project,"other-app");
+   const allIncidents=await (await fetch(base+"/api/v1/incidents",{headers})).json();
+   assert.equal(allIncidents.incidents.filter(i=>i.project==="other-app").length,1);
+   assert.equal(allIncidents.incidents.filter(i=>i.project==="test-app").length,1);
+   await pool.query("UPDATE api_keys SET revoked_at=now() WHERE token_sha256=$1",
+     [createHash("sha256").update(otherToken).digest("hex")]);
+   assert.equal((await fetch(base+"/api/v1/events",{
+     method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+otherToken},
+     body:JSON.stringify({service:"other-app",level:"error",message:"revoked key"})
+   })).status,401);
   } finally {await new Promise(resolve=>server.close(resolve));await pool.end();}
  });
 }
