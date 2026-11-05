@@ -17,6 +17,18 @@ export async function storeEvent(owner, event) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const quota = await client.query(
+      `INSERT INTO ingestion_windows (project_id, minute_bucket, accepted)
+       VALUES ($1,date_trunc('minute',now()),1)
+       ON CONFLICT (project_id,minute_bucket)
+       DO UPDATE SET accepted=ingestion_windows.accepted+1
+       WHERE ingestion_windows.accepted < 600
+       RETURNING accepted`,[owner.project_id]);
+    if(!quota.rowCount) {
+      const err=new Error("rate_limited");
+      err.code="RATE_LIMITED";
+      throw err;
+    }
     const inserted = await client.query(
       `INSERT INTO telemetry_events (tenant_id, project_id, service, level, message, fingerprint)
        VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, created_at`,
