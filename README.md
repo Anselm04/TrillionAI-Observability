@@ -430,3 +430,10 @@ Third-party dependencies retain their respective licences. TrillionAI does not c
 **TrillionAI Observability will be completed, extensively strengthened, independently security-tested, and commercially validated before integration with the broader TrillionAI ecosystem is considered.**
 
 **TrillionAI Observability — Monitor Everything. Understand Failures. Recover Intelligently.**
+
+
+## Recovery and evidence qualification
+
+Evaluate short-lived workload telemetry, distributed traces, bounded supervisor recovery and incident-to-regression workflows. Correlate incidents with immutable revisions and independently verified repair results before an externally authorized rollout; record missing evidence and resource overhead. This avoids unchecked autonomous changes.
+
+Qualification is tracked through the [TestLab independent testing requirements](https://github.com/Anselm04/TrillionAI-TestLab/blob/main/docs/TECHNOLOGY_INTELLIGENCE_QUALIFICATION.md). Existing implementation and test evidence must be reconciled before claiming completion.
