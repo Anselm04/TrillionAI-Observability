@@ -146,8 +146,8 @@ Keep proprietary backend source private. SDKs and documented integration contrac
 
 **Private source code is not sufficient protection on its own:** design exposed services to remain secure even when attackers inspect and probe their APIs.
 
-### TrillionAI Secure
-TrillionAI Secure may later provide separately authorised security-event analysis, isolation, identity controls, and recovery approvals. seL4 is an independent microkernel project and must not be conflated with this monitoring system. No formal verification claim is made for Observability.
+### TrillionOS-Security
+TrillionOS-Security may later provide separately authorised security-event analysis, isolation, identity controls, and recovery approvals. seL4 is an independent microkernel project and must not be conflated with this monitoring system. No formal verification claim is made for Observability.
 
 See [SaaS Security Model](docs/SAAS_SECURITY_MODEL.md) and [Security](docs/SECURITY.md).
 
