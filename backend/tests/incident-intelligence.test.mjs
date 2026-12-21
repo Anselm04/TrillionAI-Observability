@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {assessIncidents,recoveryPreflight} from '../src/incident-intelligence.mjs';
+test('detects repeated failures without claiming diagnosis',()=>{const r=assessIncidents([1,2,3].map(at=>({service:'api',level:'error',at})),{now:4});assert.equal(r[0].count,3);assert.equal(r[0].diagnosis,'unverified');});
+test('never grants execution authority',()=>{assert.equal(recoveryPreflight({incidentId:'a'}).eligibleForPolicyReview,false);const r=recoveryPreflight({incidentId:'a',approval:{incidentId:'a',action:'restart_service',expiresAt:5},evidence:{incidentId:'a',diagnosisVerified:true},now:2});assert.equal(r.eligibleForPolicyReview,true);assert.equal(r.executionAuthorized,false);});
